@@ -1,0 +1,12 @@
+.aider*
+# Dependency directories
+node_modules/
+
+# Next.js build output
+.next/
+
+# Local environment variables
+.env.local
+
+# npm debug logs
+npm-debug.log*
