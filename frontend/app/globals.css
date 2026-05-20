@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Prism syntax highlighting overrides */
+:root {
+  --prism-background: #1a1a2e;
+  --prism-foreground: #d4d4d4;
+  --prism-keyword: #569cd6;
+  --prism-string: #ce9178;
+  --prism-function: #dcdcaa;
+  --prism-comment: #6a9955;
+}
+
+pre[class*="language-"] {
+  @apply !bg-slate-900 !text-slate-300 !font-mono !text-xs;
+}
+
+code[class*="language-"] {
+  @apply !text-slate-300;
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 3.6%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 8.6%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 8.6%;
+    --popover-foreground: 0 0% 98%;
+    --muted: 0 0% 44.7%;
+    --muted-foreground: 0 0% 89.9%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 47.4% 11.2%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --primary: 210 40% 96%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --ring: 210 40% 96%;
+    --radius: 0.5rem;
+    --font-sans: system-ui, -apple-system, sans-serif;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+@layer components {
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2;
+  }
+}

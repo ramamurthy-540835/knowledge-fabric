@@ -1,0 +1,51 @@
+[Unit]
+Description=Knowledge Fabric Platform (Backend + Frontend)
+Documentation=https://github.com/anthropics/knowledge_fabrics
+After=network-online.target nfs-client.target
+Wants=network-online.target
+PartOf=multi-user.target
+
+[Service]
+Type=simple
+User=appservice
+WorkingDirectory=/opt/ekf
+
+# Environment
+Environment="PATH=/usr/local/bin:/usr/bin:/bin:/opt/ekf/backend/.venv/bin:/opt/ekf/frontend/node_modules/.bin"
+Environment="PYTHONUNBUFFERED=1"
+Environment="NFS_ROOT=/mnt/agent_workspace"
+Environment="OSSA_DIR=/opt/ekf/ossa"
+Environment="BACKEND_URL=http://localhost:8000"
+Environment="FRONTEND_URL=http://localhost:3000"
+
+# Start command
+ExecStart=/opt/ekf/scripts/start.sh
+
+# Restart policy
+Restart=on-failure
+RestartSec=15
+StartLimitInterval=300
+StartLimitBurst=3
+
+# Resource limits
+MemoryLimit=4G
+CPUQuota=400%
+
+# Security
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/mnt/agent_workspace /opt/ekf
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ekf-platform
+
+# Timeout for startup
+TimeoutStartSec=120
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

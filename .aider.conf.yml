@@ -1,0 +1,41 @@
+# ==========================================
+# AIDER CONFIG - KNOWLEDGE FABRICS / PRISM
+# ==========================================
+
+# Default daily model
+model: gemini/gemini-2.5-flash
+
+# Alternative local models:
+# ollama/qwen2.5-coder:7b
+# ollama/deepseek-r1:8b
+
+# History
+chat-history-file: .aider.chat.history.md
+input-history-file: .aider.input.history
+
+# Git
+auto-commits: true
+dirty-commits: false
+attribute-author: true
+attribute-committer: true
+
+# UI
+dark-mode: true
+pretty: true
+stream: true
+
+# Context
+map-tokens: 8192
+max-chat-history-tokens: 12000
+
+# Editing
+auto-lint: true
+suggest-shell-commands: true
+yes-always: false
+
+# Repo behavior
+gitignore: true
+
+# Safety
+check-update: false
+analytics: false

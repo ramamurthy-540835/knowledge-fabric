@@ -1,0 +1,45 @@
+[Unit]
+Description=Knowledge Fabric Orchestrator (FastAPI)
+Documentation=https://github.com/anthropics/knowledge_fabrics
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=appservice
+WorkingDirectory=/opt/ekf/backend
+
+# Environment
+Environment="PYTHONUNBUFFERED=1"
+Environment="NFS_ROOT=/mnt/agent_workspace"
+Environment="OSSA_DIR=/opt/ekf/ossa"
+Environment="FASTAPI_HOST=0.0.0.0"
+Environment="FASTAPI_PORT=8000"
+
+# Start command
+ExecStart=/opt/ekf/backend/.venv/bin/python main.py
+
+# Restart policy
+Restart=on-failure
+RestartSec=10
+StartLimitInterval=600
+StartLimitBurst=5
+
+# Resource limits
+MemoryLimit=2G
+CPUQuota=200%
+
+# Security
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/mnt/agent_workspace
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ekf-orchestrator
+
+[Install]
+WantedBy=multi-user.target

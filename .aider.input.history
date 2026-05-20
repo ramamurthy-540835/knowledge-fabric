@@ -1,0 +1,1108 @@
+
+# 2026-05-19 04:47:28.957119
++y
+
+# 2026-05-19 06:28:33.210150
++Implement local Ollama coding agents inside this Next.js project.
++
++Goal:
++Use local Ollama models as two coding agents:
++1. qwen2.5-coder:7b = fast code generator
++2. deepseek-r1:8b = reasoning/planning agent
++
++Current project:
++/mnt/shared/projects/knowledge_fabrics
++
++Reference files are in:
++files/pages-api-ollama-code-gen.ts
++files/components-CodeGenerator.tsx
++files/OLLAMA_NEXTJS_INTEGRATION.md
++files/QUICK_SETUP.md
++
++Ollama is already running as systemd service on:
++http://127.0.0.1:11434
++
++Environment:
++OLLAMA_URL=http://127.0.0.1:11434
++
++Implementation requirements:
++
++1. Inspect the repo structure first.
++   Detect whether this Next.js app uses:
++   - app router
++   - pages router
++   - both
++
++2. Add server-side Ollama API routes.
++
++If App Router:
++create:
++app/api/ollama/code-gen/route.ts
++app/api/ollama/chat/route.ts
++
++If Pages Router:
++create:
++pages/api/ollama/code-gen.ts
++pages/api/ollama/chat.ts
++
++3. API route: code-gen
++
++POST body:
++{
++  "prompt": string,
++  "model": "qwen2.5-coder:7b" | "deepseek-r1:8b",
++  "stream": boolean,
++  "mode": "code" | "reason"
++}
++
++Behavior:
++- validate prompt
++- validate model
++- call Ollama /api/generate
++- timeout after 5 minutes
++- return:
++{
++  response,
++  model,
++  duration,
++  mode
++}
++
++4. API route: chat
++
++POST body:
++{
++  "messages": [{ "role": "user" | "assistant" | "system", "content": string }],
++  "model": "qwen2.5-coder:7b" | "deepseek-r1:8b"
++}
++
++Behavior:
++- stream response from Ollama
++- return Server-Sent Events compatible stream
++- handle malformed chunks safely
++
++5. Add reusable component:
++
++components/OllamaCodeWorkbench.tsx
++
++UI requirements:
++- model selector:
++  - Qwen Coder 7B — Fast Code
++  - DeepSeek R1 8B — Reasoning
++- mode selector:
++  - Reason First
++  - Code Direct
++- prompt textarea
++- Run button
++- Stream button
++- response panel
++- copy button
++- error banner
++- loading indicator
++- IBM-style white/blue enterprise design
++
++6. Reason First behavior:
++When mode = Reason First:
++- First call deepseek-r1:8b with a planning prompt:
++  "Analyze the coding task and produce a concise implementation plan. Do not write full code."
++- Then call qwen2.5-coder:7b with:
++  original user prompt + DeepSeek plan
++- Show both:
++  Planning Output
++  Generated Code
++
++7. Code Direct behavior:
++- Use qwen2.5-coder:7b directly.
++- Show Generated Code only.
++
++8. Add page:
++
++If App Router:
++app/tools/ollama-code/page.tsx
++
++If Pages Router:
++pages/tools/ollama-code.tsx
++
++Page title:
++Local Ollama Coding Agents
++
++Subtitle:
++Reason with DeepSeek. Code with Qwen. Run fully local.
++
++9. Add .env.local entry if missing:
++OLLAMA_URL=http://127.0.0.1:11434
++
++10. Do not expose Ollama directly to browser except through Next.js API route.
++11. Do not break existing OSSA app.
++12. Do not remove files.
++13. Reuse existing Tailwind styles if available.
++14. If TypeScript paths fail, use relative imports.
++15. Run npm build or npm run lint if available and fix errors.
++
++Final output:
++- files created/changed
++- route URL
++- how to test
+
+# 2026-05-19 06:28:35.899462
++y
+
+# 2026-05-19 06:41:54.912753
++Create a brand-new Next.js app for Local Ollama Coding Agents.
++
++Project root to create:
++./local-ollama-coding-agents
++
++Before coding, read these reference files carefully:
++./files/AIDER_SETUP_MANUAL.md
++./files/AIDER_QUICK_REF.md
++./files/OLLAMA_NEXTJS_INTEGRATION.md
++./files/QUICK_SETUP.md
++./files/pages-api-ollama-code-gen.ts
++./files/components-CodeGenerator.tsx
++./files/benchmark_prompts.md
++
++Do NOT modify:
++./ossa
++./mastech-fabric-agents
++./Enterprise Knowledge Fabric and Bigquery Meaures (1)
++
++Goal:
++Build a complete standalone Next.js app that uses local Ollama models as coding agents.
++
++Models:
++1. qwen2.5-coder:7b
++   Purpose: fast coding and implementation
++2. deepseek-r1:8b
++   Purpose: reasoning, planning, architecture, debugging
++
++Ollama:
++- Already running as a systemd service
++- Endpoint: http://127.0.0.1:11434
++- Browser must never call Ollama directly
++- Only Next.js API routes can call Ollama
++
++App requirements:
++
++1. Create Next.js app under:
++local-ollama-coding-agents
++
++Use:
++- Next.js 14+
++- App Router
++- TypeScript
++- Tailwind CSS
++- No external AI APIs
++- No Playwright
++- No URL scraping
++
++2. Create API routes:
++
++app/api/ollama/code-gen/route.ts
++
++POST body:
++{
++  prompt: string,
++  model: "qwen2.5-coder:7b" | "deepseek-r1:8b",
++  mode: "code" | "reason",
++  stream?: boolean
++}
++
++Behavior:
++- validate request
++- call Ollama /api/generate
++- timeout after 5 minutes
++- return JSON:
++{
++  response,
++  model,
++  mode,
++  durationMs,
++  tokens,
++  error?
++}
++
++3. Create streaming route:
++
++app/api/ollama/chat/route.ts
++
++POST body:
++{
++  messages: [{ role: "system" | "user" | "assistant", content: string }],
++  model: "qwen2.5-coder:7b" | "deepseek-r1:8b"
++}
++
++Behavior:
++- convert messages to clean prompt
++- call Ollama with stream=true
++- stream Server-Sent Events to browser
++- handle malformed JSON safely
++- return structured errors
++
++4. Create orchestration route:
++
++app/api/ollama/reason-code/route.ts
++
++POST body:
++{
++  prompt: string
++}
++
++Behavior:
++- Step 1: call deepseek-r1:8b
++  Prompt:
++  "Analyze this coding task and produce a concise implementation plan. Do not write full code."
++- Step 2: call qwen2.5-coder:7b
++  Prompt:
++  original user request + DeepSeek plan
++- Return:
++{
++  plan,
++  code,
++  plannerModel: "deepseek-r1:8b",
++  coderModel: "qwen2.5-coder:7b",
++  durationMs
++}
++
++5. Create UI page:
++
++app/page.tsx
++
++Title:
++Local Ollama Coding Agents
++
++Subtitle:
++Reason with DeepSeek. Code with Qwen. Run fully local.
++
++UI sections:
++- model status cards
++- prompt textarea
++- mode selector:
++  - Code Direct
++  - Reason First → Code
++  - Reason Only
++- model selector:
++  - Qwen Coder 7B
++  - DeepSeek R1 8B
++- buttons:
++  - Run
++  - Stream
++  - Clear
++  - Copy Response
++- output tabs:
++  - Response
++  - Plan
++  - Code
++  - Raw JSON
++- error banner
++- loading state
++- elapsed time
++- token/duration display if available
++
++Design:
++- IBM-style white/blue enterprise look
++- background #f8faff
++- primary blue #0f62fe
++- cards white with border #dcdcdc
++- clear typography
++- responsive layout
++
++6. Add component structure:
++
++components/
++- AppHeader.tsx
++- ModelStatusCard.tsx
++- PromptPanel.tsx
++- OutputTabs.tsx
++- ExecutionTrace.tsx
++
++lib/
++- ollama.ts
++- types.ts
++
++7. lib/ollama.ts requirements:
++- central Ollama client
++- OLLAMA_URL from env
++- default http://127.0.0.1:11434
++- functions:
++  callOllamaGenerate()
++  streamOllamaGenerate()
++  getOllamaModels()
++  validateModel()
++
++8. Environment:
++Create .env.local:
++OLLAMA_URL=http://127.0.0.1:11434
++
++9. Package scripts:
++- dev
++- build
++- start
++- lint
++
++10. Add README.md:
++Include:
++- how to run
++- how to test Ollama
++- required models
++- troubleshooting
++
++11. Add .gitignore:
++- node_modules
++- .next
++- .env.local
++- npm debug logs
++
++12. Validation:
++After implementation run:
++npm install
++npm run build
++
++Fix all TypeScript/build errors.
++
++13. Final output:
++Show:
++- files created
++- exact commands to run
++- app URL
++- test prompt
++
++Important:
++Do not scrape http://127.0.0.1:11434.
++Do not install Playwright.
++Do not modify existing folders except creating ./local-ollama-coding-agents.
+
+# 2026-05-19 06:41:57.698010
++n
+
+# 2026-05-19 06:42:37.024370
++Create a brand-new Next.js app for Local Ollama Coding Agents.
++
++Project root to create:
++./local-ollama-coding-agents
++
++Before coding, read these reference files carefully:
++./files/AIDER_SETUP_MANUAL.md
++./files/AIDER_QUICK_REF.md
++./files/OLLAMA_NEXTJS_INTEGRATION.md
++./files/QUICK_SETUP.md
++./files/pages-api-ollama-code-gen.ts
++./files/components-CodeGenerator.tsx
++./files/benchmark_prompts.md
++
++Do NOT modify:
++./ossa
++./mastech-fabric-agents
++./Enterprise Knowledge Fabric and Bigquery Meaures (1)
++
++Goal:
++Build a complete standalone Next.js app that uses local Ollama models as coding agents.
++
++Models:
++1. qwen2.5-coder:7b
++   Purpose: fast coding and implementation
++2. deepseek-r1:8b
++   Purpose: reasoning, planning, architecture, debugging
++
++Ollama:
++- Already running as a systemd service
++- Endpoint: http://127.0.0.1:11434
++- Browser must never call Ollama directly
++- Only Next.js API routes can call Ollama
++
++App requirements:
++
++1. Create Next.js app under:
++local-ollama-coding-agents
++
++Use:
++- Next.js 14+
++- App Router
++- TypeScript
++- Tailwind CSS
++- No external AI APIs
++- No Playwright
++- No URL scraping
++
++2. Create API routes:
++
++app/api/ollama/code-gen/route.ts
++
++POST body:
++{
++  prompt: string,
++  model: "qwen2.5-coder:7b" | "deepseek-r1:8b",
++  mode: "code" | "reason",
++  stream?: boolean
++}
++
++Behavior:
++- validate request
++- call Ollama /api/generate
++- timeout after 5 minutes
++- return JSON:
++{
++  response,
++  model,
++  mode,
++  durationMs,
++  tokens,
++  error?
++}
++
++3. Create streaming route:
++
++app/api/ollama/chat/route.ts
++
++POST body:
++{
++  messages: [{ role: "system" | "user" | "assistant", content: string }],
++  model: "qwen2.5-coder:7b" | "deepseek-r1:8b"
++}
++
++Behavior:
++- convert messages to clean prompt
++- call Ollama with stream=true
++- stream Server-Sent Events to browser
++- handle malformed JSON safely
++- return structured errors
++
++4. Create orchestration route:
++
++app/api/ollama/reason-code/route.ts
++
++POST body:
++{
++  prompt: string
++}
++
++Behavior:
++- Step 1: call deepseek-r1:8b
++  Prompt:
++  "Analyze this coding task and produce a concise implementation plan. Do not write full code."
++- Step 2: call qwen2.5-coder:7b
++  Prompt:
++  original user request + DeepSeek plan
++- Return:
++{
++  plan,
++  code,
++  plannerModel: "deepseek-r1:8b",
++  coderModel: "qwen2.5-coder:7b",
++  durationMs
++}
++
++5. Create UI page:
++
++app/page.tsx
++
++Title:
++Local Ollama Coding Agents
++
++Subtitle:
++Reason with DeepSeek. Code with Qwen. Run fully local.
++
++UI sections:
++- model status cards
++- prompt textarea
++- mode selector:
++  - Code Direct
++  - Reason First → Code
++  - Reason Only
++- model selector:
++  - Qwen Coder 7B
++  - DeepSeek R1 8B
++- buttons:
++  - Run
++  - Stream
++  - Clear
++  - Copy Response
++- output tabs:
++  - Response
++  - Plan
++  - Code
++  - Raw JSON
++- error banner
++- loading state
++- elapsed time
++- token/duration display if available
++
++Design:
++- IBM-style white/blue enterprise look
++- background #f8faff
++- primary blue #0f62fe
++- cards white with border #dcdcdc
++- clear typography
++- responsive layout
++
++6. Add component structure:
++
++components/
++- AppHeader.tsx
++- ModelStatusCard.tsx
++- PromptPanel.tsx
++- OutputTabs.tsx
++- ExecutionTrace.tsx
++
++lib/
++- ollama.ts
++- types.ts
++
++7. lib/ollama.ts requirements:
++- central Ollama client
++- OLLAMA_URL from env
++- default http://127.0.0.1:11434
++- functions:
++  callOllamaGenerate()
++  streamOllamaGenerate()
++  getOllamaModels()
++  validateModel()
++
++8. Environment:
++Create .env.local:
++OLLAMA_URL=http://127.0.0.1:11434
++
++9. Package scripts:
++- dev
++- build
++- start
++- lint
++
++10. Add README.md:
++Include:
++- how to run
++- how to test Ollama
++- required models
++- troubleshooting
++
++11. Add .gitignore:
++- node_modules
++- .next
++- .env.local
++- npm debug logs
++
++12. Validation:
++After implementation run:
++npm install
++npm run build
++
++Fix all TypeScript/build errors.
++
++13. Final output:
++Show:
++- files created
++- exact commands to run
++- app URL
++- test prompt
++
++Important:
++Do not scrape http://127.0.0.1:11434.
++Do not install Playwright.
++Do not modify existing folders except creating ./local-ollama-coding-agents.
+
+# 2026-05-19 06:42:38.927439
++n
+
+# 2026-05-19 08:22:22.261158
++Create a brand-new Next.js app for Local Ollama Coding Agents.
++
++Project root to create:
++./local-ollama-coding-agents
++
++Before coding, read these reference files carefully:
++./files/AIDER_SETUP_MANUAL.md
++./files/AIDER_QUICK_REF.md
++./files/OLLAMA_NEXTJS_INTEGRATION.md
++./files/QUICK_SETUP.md
++./files/pages-api-ollama-code-gen.ts
++./files/components-CodeGenerator.tsx
++./files/benchmark_prompts.md
++
++Do NOT modify:
++./ossa
++./mastech-fabric-agents
++./Enterprise Knowledge Fabric and Bigquery Meaures (1)
++
++Goal:
++Build a complete standalone Next.js app that uses local Ollama models as coding agents.
++
++Models:
++1. qwen2.5-coder:7b
++   Purpose: fast coding and implementation
++2. deepseek-r1:8b
++   Purpose: reasoning, planning, architecture, debugging
++
++Ollama:
++- Already running as a systemd service
++- Endpoint: http://127.0.0.1:11434
++- Browser must never call Ollama directly
++- Only Next.js API routes can call Ollama
++
++App requirements:
++
++1. Create Next.js app under:
++local-ollama-coding-agents
++
++Use:
++- Next.js 14+
++- App Router
++- TypeScript
++- Tailwind CSS
++- No external AI APIs
++- No Playwright
++- No URL scraping
++
++2. Create API routes:
++
++app/api/ollama/code-gen/route.ts
++
++POST body:
++{
++  prompt: string,
++  model: "qwen2.5-coder:7b" | "deepseek-r1:8b",
++  mode: "code" | "reason",
++  stream?: boolean
++}
++
++Behavior:
++- validate request
++- call Ollama /api/generate
++- timeout after 5 minutes
++- return JSON:
++{
++  response,
++  model,
++  mode,
++  durationMs,
++  tokens,
++  error?
++}
++
++3. Create streaming route:
++
++app/api/ollama/chat/route.ts
++
++POST body:
++{
++  messages: [{ role: "system" | "user" | "assistant", content: string }],
++  model: "qwen2.5-coder:7b" | "deepseek-r1:8b"
++}
++
++Behavior:
++- convert messages to clean prompt
++- call Ollama with stream=true
++- stream Server-Sent Events to browser
++- handle malformed JSON safely
++- return structured errors
++
++4. Create orchestration route:
++
++app/api/ollama/reason-code/route.ts
++
++POST body:
++{
++  prompt: string
++}
++
++Behavior:
++- Step 1: call deepseek-r1:8b
++  Prompt:
++  "Analyze this coding task and produce a concise implementation plan. Do not write full code."
++- Step 2: call qwen2.5-coder:7b
++  Prompt:
++  original user request + DeepSeek plan
++- Return:
++{
++  plan,
++  code,
++  plannerModel: "deepseek-r1:8b",
++  coderModel: "qwen2.5-coder:7b",
++  durationMs
++}
++
++5. Create UI page:
++
++app/page.tsx
++
++Title:
++Local Ollama Coding Agents
++
++Subtitle:
++Reason with DeepSeek. Code with Qwen. Run fully local.
++
++UI sections:
++- model status cards
++- prompt textarea
++- mode selector:
++  - Code Direct
++  - Reason First → Code
++  - Reason Only
++- model selector:
++  - Qwen Coder 7B
++  - DeepSeek R1 8B
++- buttons:
++  - Run
++  - Stream
++  - Clear
++  - Copy Response
++- output tabs:
++  - Response
++  - Plan
++  - Code
++  - Raw JSON
++- error banner
++- loading state
++- elapsed time
++- token/duration display if available
++
++Design:
++- IBM-style white/blue enterprise look
++- background #f8faff
++- primary blue #0f62fe
++- cards white with border #dcdcdc
++- clear typography
++- responsive layout
++
++6. Add component structure:
++
++components/
++- AppHeader.tsx
++- ModelStatusCard.tsx
++- PromptPanel.tsx
++- OutputTabs.tsx
++- ExecutionTrace.tsx
++
++lib/
++- ollama.ts
++- types.ts
++
++7. lib/ollama.ts requirements:
++- central Ollama client
++- OLLAMA_URL from env
++- default http://127.0.0.1:11434
++- functions:
++  callOllamaGenerate()
++  streamOllamaGenerate()
++  getOllamaModels()
++  validateModel()
++
++8. Environment:
++Create .env.local:
++OLLAMA_URL=http://127.0.0.1:11434
++
++9. Package scripts:
++- dev
++- build
++- start
++- lint
++
++10. Add README.md:
++Include:
++- how to run
++- how to test Ollama
++- required models
++- troubleshooting
++
++11. Add .gitignore:
++- node_modules
++- .next
++- .env.local
++- npm debug logs
++
++12. Validation:
++After implementation run:
++npm install
++npm run build
++
++Fix all TypeScript/build errors.
++
++13. Final output:
++Show:
++- files created
++- exact commands to run
++- app URL
++- test prompt
++
++Important:
++Do not scrape http://127.0.0.1:11434.
++Do not install Playwright.
++Do not modify existing folders except creating ./local-ollama-coding-agents.
+
+# 2026-05-19 08:22:24.067793
++n
+
+# 2026-05-19 08:30:11.324790
++Create a brand-new Next.js app for Local Ollama Coding Agents.
++
++Project root to create:
++./local-ollama-coding-agents
++
++Before coding, read these reference files carefully:
++./files/AIDER_SETUP_MANUAL.md
++./files/AIDER_QUICK_REF.md
++./files/OLLAMA_NEXTJS_INTEGRATION.md
++./files/QUICK_SETUP.md
++./files/pages-api-ollama-code-gen.ts
++./files/components-CodeGenerator.tsx
++./files/benchmark_prompts.md
++
++Do NOT modify:
++./ossa
++./mastech-fabric-agents
++./Enterprise Knowledge Fabric and Bigquery Meaures (1)
++
++Goal:
++Build a complete standalone Next.js app that uses local Ollama models as coding agents.
++
++Models:
++1. qwen2.5-coder:7b
++   Purpose: fast coding and implementation
++2. deepseek-r1:8b
++   Purpose: reasoning, planning, architecture, debugging
++
++Ollama:
++- Already running as a systemd service
++- Endpoint: http://127.0.0.1:11434
++- Browser must never call Ollama directly
++- Only Next.js API routes can call Ollama
++
++App requirements:
++
++1. Create Next.js app under:
++local-ollama-coding-agents
++
++Use:
++- Next.js 14+
++- App Router
++- TypeScript
++- Tailwind CSS
++- No external AI APIs
++- No Playwright
++- No URL scraping
++
++2. Create API routes:
++
++app/api/ollama/code-gen/route.ts
++
++POST body:
++{
++  prompt: string,
++  model: "qwen2.5-coder:7b" | "deepseek-r1:8b",
++  mode: "code" | "reason",
++  stream?: boolean
++}
++
++Behavior:
++- validate request
++- call Ollama /api/generate
++- timeout after 5 minutes
++- return JSON:
++{
++  response,
++  model,
++  mode,
++  durationMs,
++  tokens,
++  error?
++}
++
++3. Create streaming route:
++
++app/api/ollama/chat/route.ts
++
++POST body:
++{
++  messages: [{ role: "system" | "user" | "assistant", content: string }],
++  model: "qwen2.5-coder:7b" | "deepseek-r1:8b"
++}
++
++Behavior:
++- convert messages to clean prompt
++- call Ollama with stream=true
++- stream Server-Sent Events to browser
++- handle malformed JSON safely
++- return structured errors
++
++4. Create orchestration route:
++
++app/api/ollama/reason-code/route.ts
++
++POST body:
++{
++  prompt: string
++}
++
++Behavior:
++- Step 1: call deepseek-r1:8b
++  Prompt:
++  "Analyze this coding task and produce a concise implementation plan. Do not write full code."
++- Step 2: call qwen2.5-coder:7b
++  Prompt:
++  original user request + DeepSeek plan
++- Return:
++{
++  plan,
++  code,
++  plannerModel: "deepseek-r1:8b",
++  coderModel: "qwen2.5-coder:7b",
++  durationMs
++}
++
++5. Create UI page:
++
++app/page.tsx
++
++Title:
++Local Ollama Coding Agents
++
++Subtitle:
++Reason with DeepSeek. Code with Qwen. Run fully local.
++
++UI sections:
++- model status cards
++- prompt textarea
++- mode selector:
++  - Code Direct
++  - Reason First → Code
++  - Reason Only
++- model selector:
++  - Qwen Coder 7B
++  - DeepSeek R1 8B
++- buttons:
++  - Run
++  - Stream
++  - Clear
++  - Copy Response
++- output tabs:
++  - Response
++  - Plan
++  - Code
++  - Raw JSON
++- error banner
++- loading state
++- elapsed time
++- token/duration display if available
++
++Design:
++- IBM-style white/blue enterprise look
++- background #f8faff
++- primary blue #0f62fe
++- cards white with border #dcdcdc
++- clear typography
++- responsive layout
++
++6. Add component structure:
++
++components/
++- AppHeader.tsx
++- ModelStatusCard.tsx
++- PromptPanel.tsx
++- OutputTabs.tsx
++- ExecutionTrace.tsx
++
++lib/
++- ollama.ts
++- types.ts
++
++7. lib/ollama.ts requirements:
++- central Ollama client
++- OLLAMA_URL from env
++- default http://127.0.0.1:11434
++- functions:
++  callOllamaGenerate()
++  streamOllamaGenerate()
++  getOllamaModels()
++  validateModel()
++
++8. Environment:
++Create .env.local:
++OLLAMA_URL=http://127.0.0.1:11434
++
++9. Package scripts:
++- dev
++- build
++- start
++- lint
++
++10. Add README.md:
++Include:
++- how to run
++- how to test Ollama
++- required models
++- troubleshooting
++
++11. Add .gitignore:
++- node_modules
++- .next
++- .env.local
++- npm debug logs
++
++12. Validation:
++After implementation run:
++npm install
++npm run build
++
++Fix all TypeScript/build errors.
++
++13. Final output:
++Show:
++- files created
++- exact commands to run
++- app URL
++- test prompt
++
++Important:
++Do not scrape http://127.0.0.1:11434.
++Do not install Playwright.
++Do not modify existing folders except creating ./local-ollama-coding-agents.
+
+# 2026-05-19 08:30:12.750990
++n
+
+# 2026-05-19 08:31:31.922839
++Read only these files:
++
++./files/OLLAMA_NEXTJS_INTEGRATION.md
++./files/pages-api-ollama-code-gen.ts
++./files/components-CodeGenerator.tsx
++
++Task:
++We are building a NEW standalone Next.js app.
++
++Do NOT write code.
++
++Only analyze and propose architecture:
++
++- folder structure
++- app router design
++- API routes needed
++- component structure
++- Ollama orchestration design
++- DeepSeek reasoning flow
++- Qwen coding flow
++
++Keep response concise.
+
+# 2026-05-19 08:32:18.165612
++y
+
+# 2026-05-19 08:32:47.351741
++/run npx create-next-app@latest local-ollama-coding-agents --typescript --tailwind --app --eslint
+
+# 2026-05-19 08:32:47.351768
++/run npx create-next-app@latest local-ollama-coding-agents --typescript --tailwind --app --eslint
+
+# 2026-05-19 08:32:47.632227
++/run cd local-ollama-coding-agents
+
+# 2026-05-19 08:32:47.632265
++/run cd local-ollama-coding-agents
+
+# 2026-05-19 08:32:47.763893
++/run npm install react-syntax-highlighter @heroicons/react
+
+# 2026-05-19 08:32:47.763927
++/run npm install react-syntax-highlighter @heroicons/react
+
+# 2026-05-19 08:32:52.098024
++y

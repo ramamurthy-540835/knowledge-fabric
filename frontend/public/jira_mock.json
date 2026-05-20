@@ -1,0 +1,19 @@
+{
+  "tickets": {
+    "EKF-1": {
+      "id": "EKF-1",
+      "title": "Build user authentication system",
+      "description": "Implement JWT-based authentication with refresh tokens. Support login, logout, and token refresh endpoints. Store user credentials securely using bcrypt hashing."
+    },
+    "EKF-2": {
+      "id": "EKF-2",
+      "title": "Create product catalog API",
+      "description": "Build REST API for product catalog with pagination, filtering by category and price range. Include full-text search capability. Return JSON responses with proper error handling."
+    },
+    "EKF-3": {
+      "id": "EKF-3",
+      "title": "Implement real-time notifications",
+      "description": "Set up WebSocket server for real-time notifications. Broadcast order updates to connected clients. Include reconnection logic with exponential backoff."
+    }
+  }
+}
